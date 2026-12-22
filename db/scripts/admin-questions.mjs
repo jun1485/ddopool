@@ -1,205 +1,148 @@
-// 문제 검수·공개 운영 CLI (service role 전용)
-// 사용법:
-//   node scripts/admin-questions.mjs list [--status needs_review] [--exam <examId>] [--limit 30]
-//   node scripts/admin-questions.mjs show <questionId>
-//   node scripts/admin-questions.mjs review <questionId> <approved|rejected|needs_fix> [--note "메모"]
-//   node scripts/admin-questions.mjs publish --id <questionId> | --exam <examId>
+// 문제 출처 등록·검수·공개 운영 CLI
+// 사용법 (db 폴더에서 node --env-file=../.env.neon scripts/admin-questions.mjs <명령>):
+//   list [--status needs_review] [--exam <examId>] [--limit 30]
+//   show <questionId>
+//   add-source --name "이름" --license "라이선스" --type <ai_generated|manual|public_past_exam> --evidence "이용 권한 근거" [--url 주소] [--note "메모"]
+//   review <questionId> <approved|rejected|needs_fix> [--note "메모"]
+//   review --exam <examId> <approved|rejected|needs_fix> --note "검수 방법"
+//   publish --id <questionId> | --exam <examId>
+// 모든 명령은 --dry-run 으로 되돌리는 연습 실행 가능
+import { parseArgs } from "node:util";
 
-const REVIEW_VERDICTS = ['approved', 'rejected', 'needs_fix'];
+import {
+  REVIEW_VERDICTS,
+  publishQuestions,
+  registerSource,
+  reviewQuestions,
+  runTransaction,
+} from "./content-db.mjs";
 
-// 검수 판정별 문제 상태 매핑
-const STATUS_BY_VERDICT = {
-  approved: 'approved',
-  rejected: 'retired',
-  needs_fix: 'needs_review',
+const SOURCE_TYPES = ["ai_generated", "manual", "public_past_exam"];
+
+// 검수 대상 문제 목록
+async function listQuestions(client, { status, exam, limit }) {
+  const { rows } = await client.query(
+    `select id, exam_id, subject, prompt, status, source_type, version
+     from public.questions
+     where ($1::text is null or status::text = $1) and ($2::text is null or exam_id = $2)
+     order by exam_id, id limit $3`,
+    [status ?? null, exam ?? null, Number(limit)],
+  );
+  if (rows.length === 0) return "표시할 문제가 없습니다";
+  return rows
+    .map(
+      (question) =>
+        `[${question.status}] ${question.id} (${question.exam_id} · ${question.subject} · ${question.source_type} · v${question.version})\n  ${question.prompt.slice(0, 60)}${question.prompt.length > 60 ? "…" : ""}`,
+    )
+    .join("\n");
+}
+
+// 문제 상세
+async function showQuestion(client, _options, [id]) {
+  const { rows } = await client.query(
+    "select * from public.questions where id = $1",
+    [id],
+  );
+  if (rows.length === 0) throw new Error("존재하지 않는 문제입니다");
+  const [question] = rows;
+  const choices = question.choices.map(
+    (choice, index) =>
+      `${index === question.answer_index ? "✓" : " "} ${index}. ${choice}`,
+  );
+  return [
+    `[${question.status}] ${question.id} (${question.exam_id} · ${question.subject} · v${question.version})`,
+    `\n${question.prompt}\n`,
+    ...choices,
+    `\n해설: ${question.explanation}`,
+  ].join("\n");
+}
+
+// 문항 출처 등록
+async function addSource(client, { name, license, type, evidence, url, note }) {
+  if (!name || !license || !evidence || !SOURCE_TYPES.includes(type))
+    throw new Error(
+      `add-source 는 --name --license --evidence 와 --type <${SOURCE_TYPES.join("|")}> 가 필요합니다`,
+    );
+  const id = await registerSource(client, {
+    name,
+    license,
+    sourceType: type,
+    evidence,
+    url,
+    note,
+  });
+  return `출처 등록 완료: id=${id}`;
+}
+
+// 검수 판정 기록, 시험 단위 일괄 판정은 검수 방법 메모 필수
+async function review(client, { exam, note }, args) {
+  const [id, verdict] = exam ? [undefined, args[0]] : args;
+  if (!(id || exam) || !REVIEW_VERDICTS.includes(verdict))
+    throw new Error(
+      `review 는 <questionId> 또는 --exam <examId> 와 <${REVIEW_VERDICTS.join("|")}> 가 필요합니다`,
+    );
+  if (exam && !note)
+    throw new Error("시험 단위 검수는 --note 로 검수 방법을 남겨야 합니다");
+  const { count, status } = await reviewQuestions(client, {
+    id,
+    examId: exam,
+    verdict,
+    note,
+  });
+  return `검수 완료: ${count}문항 → ${status}`;
+}
+
+// 승인 문제 공개 전환
+async function publish(client, { id, exam }) {
+  if (!id && !exam)
+    throw new Error(
+      "publish 는 --id <questionId> 또는 --exam <examId> 가 필요합니다",
+    );
+  const { count, examStatus } = await publishQuestions(client, {
+    id,
+    examId: exam,
+  });
+  return `공개 완료: ${count}문항, 시험 상태 ${examStatus}`;
+}
+
+const COMMANDS = {
+  list: listQuestions,
+  show: showQuestion,
+  "add-source": addSource,
+  review,
+  publish,
 };
 
-// 실행 인자 해석
-function parseArgs(argv) {
-  const positional = [];
-  const options = {};
-  for (let i = 2; i < argv.length; i += 1) {
-    if (argv[i].startsWith('--')) {
-      options[argv[i].slice(2)] = argv[i + 1];
-      i += 1;
-    } else {
-      positional.push(argv[i]);
-    }
-  }
-  return { positional, options };
-}
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    status: { type: "string" },
+    exam: { type: "string" },
+    id: { type: "string" },
+    limit: { type: "string", default: "30" },
+    name: { type: "string" },
+    license: { type: "string" },
+    type: { type: "string" },
+    evidence: { type: "string" },
+    url: { type: "string" },
+    note: { type: "string" },
+    "dry-run": { type: "boolean", default: false },
+  },
+});
+const [command, ...args] = positionals;
+const dryRun = options["dry-run"];
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!supabaseUrl || !serviceRoleKey) {
-  console.error('SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 환경 변수가 필요합니다');
-  process.exit(1);
-}
-
-let createClient;
 try {
-  ({ createClient } = await import('@supabase/supabase-js'));
-} catch {
-  console.error('의존성이 없습니다 — db 폴더에서 npm install 을 먼저 실행해 주세요');
-  process.exit(1);
-}
-
-const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
-const { positional, options } = parseArgs(process.argv);
-const command = positional[0];
-
-// 검수 대상 문제 목록 출력
-async function listQuestions() {
-  let query = supabase
-    .from('questions')
-    .select('id, exam_id, subject, prompt, status, source_type, version')
-    .order('exam_id')
-    .order('id')
-    .limit(Number(options.limit ?? 30));
-  if (options.status) query = query.eq('status', options.status);
-  if (options.exam) query = query.eq('exam_id', options.exam);
-
-  const { data, error } = await query;
-  if (error) {
-    console.error(`조회 실패: ${error.message}`);
-    process.exit(1);
-  }
-  if (!data || data.length === 0) {
-    console.log('표시할 문제가 없습니다');
-    return;
-  }
-  for (const question of data) {
-    const promptPreview =
-      question.prompt.length > 60 ? `${question.prompt.slice(0, 60)}…` : question.prompt;
-    console.log(
-      `[${question.status}] ${question.id} (${question.exam_id} · ${question.subject} · ${question.source_type} · v${question.version})\n  ${promptPreview}`,
+  const run = COMMANDS[command];
+  if (!run)
+    throw new Error(
+      `사용법: node scripts/admin-questions.mjs <${Object.keys(COMMANDS).join("|")}> ...`,
     );
-  }
-}
-
-// 문제 상세 출력
-async function showQuestion() {
-  const [, questionId] = positional;
-  if (!questionId) {
-    console.error('사용법: show <questionId>');
-    process.exit(1);
-  }
-
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('id', questionId)
-    .maybeSingle();
-  if (error) {
-    console.error(`조회 실패: ${error.message}`);
-    process.exit(1);
-  }
-  if (!data) {
-    console.error('존재하지 않는 문제입니다');
-    process.exit(1);
-  }
-
-  console.log(`[${data.status}] ${data.id} (${data.exam_id} · ${data.subject} · v${data.version})`);
-  console.log(`\n${data.prompt}\n`);
-  data.choices.forEach((choice, index) => {
-    console.log(`${index === data.answer_index ? '✓' : ' '} ${index}. ${choice}`);
+  const message = await runTransaction((client) => run(client, options, args), {
+    dryRun,
   });
-  console.log(`\n해설: ${data.explanation}`);
-}
-
-// 검수 판정 기록 및 문제 상태 전환
-async function reviewQuestion() {
-  const [, questionId, verdict] = positional;
-  if (!questionId || !REVIEW_VERDICTS.includes(verdict)) {
-    console.error(`사용법: review <questionId> <${REVIEW_VERDICTS.join('|')}> [--note ...]`);
-    process.exit(1);
-  }
-
-  const { error: reviewError } = await supabase
-    .from('question_reviews')
-    .insert({ question_id: questionId, verdict, note: options.note ?? null });
-  if (reviewError) {
-    console.error(`검수 기록 실패: ${reviewError.message}`);
-    process.exit(1);
-  }
-
-  const nextStatus = STATUS_BY_VERDICT[verdict];
-  const patch = { status: nextStatus };
-  if (nextStatus === 'retired') patch.retired_at = new Date().toISOString();
-
-  const { data, error } = await supabase
-    .from('questions')
-    .update(patch)
-    .eq('id', questionId)
-    .select('id, status')
-    .single();
-  if (error) {
-    console.error(`상태 전환 실패: ${error.message}`);
-    process.exit(1);
-  }
-  console.log(`검수 완료: ${data.id} → ${data.status}`);
-}
-
-// 승인 문제 공개 전환 (단건 또는 시험 단위 일괄)
-async function publishQuestions() {
-  const patch = { status: 'published', published_at: new Date().toISOString() };
-
-  if (options.id) {
-    const { data: existing, error: fetchError } = await supabase
-      .from('questions')
-      .select('id, status')
-      .eq('id', options.id)
-      .maybeSingle();
-    if (fetchError) {
-      console.error(`조회 실패: ${fetchError.message}`);
-      process.exit(1);
-    }
-    if (!existing) {
-      console.error('존재하지 않는 문제입니다');
-      process.exit(1);
-    }
-    if (existing.status !== 'approved') {
-      console.error(`검수 승인(approved) 상태만 공개할 수 있습니다 (현재: ${existing.status})`);
-      process.exit(1);
-    }
-
-    const { error } = await supabase.from('questions').update(patch).eq('id', options.id);
-    if (error) {
-      console.error(`공개 실패: ${error.message}`);
-      process.exit(1);
-    }
-    console.log(`공개 완료: ${options.id}`);
-    return;
-  }
-
-  if (options.exam) {
-    const { data, error } = await supabase
-      .from('questions')
-      .update(patch)
-      .eq('exam_id', options.exam)
-      .eq('status', 'approved')
-      .select('id');
-    if (error) {
-      console.error(`일괄 공개 실패: ${error.message}`);
-      process.exit(1);
-    }
-    console.log(`일괄 공개 완료: ${options.exam} 시험 승인 문제 ${data?.length ?? 0}건`);
-    return;
-  }
-
-  console.error('사용법: publish --id <questionId> 또는 publish --exam <examId>');
-  process.exit(1);
-}
-
-if (command === 'list') {
-  await listQuestions();
-} else if (command === 'show') {
-  await showQuestion();
-} else if (command === 'review') {
-  await reviewQuestion();
-} else if (command === 'publish') {
-  await publishQuestions();
-} else {
-  console.error('사용법: node scripts/admin-questions.mjs <list|show|review|publish> ...');
-  process.exit(1);
+  console.log(`${message}${dryRun ? " (dry-run, 되돌림)" : ""}`);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
 }

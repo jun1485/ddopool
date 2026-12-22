@@ -36,7 +36,10 @@ const WORD_READINGS = {
 
 // 앞 단어 끝소리 받침 여부 판정
 export function endsWithFinalConsonant(word) {
-  const trimmed = word.replace(/[^0-9A-Za-z가-힣]+$/, "");
+  // 한글 뒤 괄호 속 영문 표기는 읽지 않으므로 괄호 앞말 기준
+  const trimmed = word
+    .replace(/([가-힣])\([^()]*\)$/, "$1")
+    .replace(/[^0-9A-Za-z가-힣]+$/, "");
   const lastToken = trimmed.split(/[^0-9A-Za-z_가-힣]/).pop() ?? "";
   if (lastToken in WORD_READINGS) return WORD_READINGS[lastToken];
   const last = trimmed.slice(-1);

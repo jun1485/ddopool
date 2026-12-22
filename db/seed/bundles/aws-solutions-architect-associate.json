@@ -4,7 +4,7 @@
       "id": "aws-solutions-architect-associate",
       "title": "AWS Certified Solutions Architect – Associate (SAA-C03)",
       "shortTitle": "AWS SAA",
-      "description": "보안 아키텍처 · 복원력 있는 아키텍처 · 고성능 아키텍처 · 비용 최적화 아키텍처",
+      "description": "솔루션스 아키텍트 어소시에이트: 보안 · 복원력 · 고성능 · 비용 최적화 설계",
       "icon": "🏗️",
       "subjects": [
         "보안 아키텍처 설계",
@@ -172,12 +172,12 @@
       "prompt": "암호화되지 않은 기존 RDS DB 인스턴스를 암호화해야 한다. 올바른 절차는?",
       "choices": [
         "파라미터 그룹에서 암호화 파라미터를 변경한다",
-        "읽기 전용 복제본을 만들고 복제본만 암호화한다",
+        "다중 AZ 배포로 바꿔 대기 인스턴스를 암호화한다",
         "실행 중인 인스턴스의 설정에서 암호화를 켠다",
         "스냅샷을 생성하고 암호화 옵션으로 스냅샷을 복사한 뒤 그 스냅샷에서 복원한다"
       ],
       "answerIndex": 3,
-      "explanation": "기존 RDS 인스턴스는 암호화를 직접 켤 수 없다. 스냅샷을 암호화해 복사한 뒤 복원해 새 암호화 인스턴스를 만든다.",
+      "explanation": "기존 RDS 인스턴스는 설정만 바꿔 암호화를 켤 수 없다. 스냅샷을 KMS 키로 암호화해 복사한 뒤 복원하면 암호화된 새 인스턴스가 만들어진다. 같은 리전에 암호화된 읽기 전용 복제본을 만들어 승격하는 방법도 있다.",
       "sourceType": "ai_generated"
     },
     {
@@ -297,7 +297,7 @@
         "고객 제공 키를 사용하는 SSE-C"
       ],
       "answerIndex": 3,
-      "explanation": "SSE-C는 요청마다 고객이 키를 제공하고 S3는 암호화·복호화에만 사용한 뒤 키를 저장하지 않는다.",
+      "explanation": "SSE-C는 요청마다 고객이 키를 제공하고 S3는 암호화·복호화에만 사용한 뒤 키를 저장하지 않는다. 2026년 4월부터 대부분 리전의 새 버킷은 SSE-C가 기본으로 꺼져 있어, 쓰려면 버킷 암호화 설정에서 먼저 허용해야 한다.",
       "sourceType": "ai_generated"
     },
     {
@@ -1028,18 +1028,18 @@
       "choices": [
         "EC2에 DB를 직접 설치",
         "DynamoDB 프로비저닝 모드",
-        "Aurora Serverless v2",
+        "Amazon Aurora Serverless",
         "고정 크기 RDS 인스턴스를 최대 사양으로 운영"
       ],
       "answerIndex": 2,
-      "explanation": "Aurora Serverless v2는 부하에 따라 용량 단위를 세밀하게 자동 조정해 변동이 큰 워크로드에 적합하다.",
+      "explanation": "Aurora Serverless는 부하에 따라 용량 단위를 세밀하게 자동 조정해 변동이 큰 워크로드에 적합하다. 지원되는 엔진 버전에서는 쓰지 않을 때 용량을 0까지 줄일 수 있다.",
       "sourceType": "ai_generated"
     },
     {
       "id": "aws-saa-069",
       "examId": "aws-solutions-architect-associate",
       "subject": "고성능 아키텍처 설계",
-      "prompt": "수천 대 IoT 장치의 클릭스트림 데이터를 실시간으로 수집하고 여러 애플리케이션이 같은 데이터를 동시에 읽어 처리해야 한다. 적합한 서비스는?",
+      "prompt": "수천 대 IoT 장치가 보내는 센서 데이터를 실시간으로 수집하고 여러 애플리케이션이 같은 데이터를 동시에 읽어 처리해야 한다. 적합한 서비스는?",
       "choices": [
         "Amazon Kinesis Data Streams",
         "Amazon SNS 이메일 구독",
@@ -1281,7 +1281,7 @@
       "subject": "비용 최적화 아키텍처 설계",
       "prompt": "앞으로 3년간 컴퓨팅을 꾸준히 사용하지만 인스턴스 패밀리, 리전, EC2·Fargate·Lambda 간 변경 가능성이 있다. 가장 유연하게 할인을 받는 방법은?",
       "choices": [
-        "스팟 블록",
+        "온디맨드 용량 예약",
         "EC2 Instance Savings Plans",
         "표준 예약 인스턴스",
         "Compute Savings Plans"
@@ -1464,10 +1464,10 @@
         "최대 사양 RDS 인스턴스를 상시 운영한다",
         "다중 AZ 읽기 복제본을 여러 개 추가한다",
         "EC2에 DB를 설치하고 수동 관리한다",
-        "Aurora Serverless v2로 부하에 맞게 용량을 자동 조정한다"
+        "Aurora Serverless로 부하에 맞게 용량을 자동 조정한다"
       ],
       "answerIndex": 3,
-      "explanation": "Aurora Serverless v2는 사용량에 따라 용량이 자동으로 조정돼 간헐적으로 쓰는 개발 DB에 비용 효율적이다.",
+      "explanation": "Aurora Serverless는 사용량에 따라 용량이 자동으로 조정되고, 지원되는 엔진 버전에서는 쓰지 않을 때 0까지 줄어 간헐적으로 쓰는 개발 DB에 비용 효율적이다.",
       "sourceType": "ai_generated"
     },
     {

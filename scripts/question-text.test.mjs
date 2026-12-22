@@ -26,6 +26,10 @@ test("따옴표 용어 뒤 을·를·이·가 조사를 받침에 맞춤", () =>
   assert.equal(fixQuotedParticles("‘지식’를 설명한"), "‘지식’을 설명한");
   assert.equal(fixQuotedParticles("‘DBMS’이 담당"), "‘DBMS’가 담당");
   assert.equal(
+    fixQuotedParticles("'탄력성(elasticity)'가 뜻하는 것은?"),
+    "'탄력성(elasticity)'이 뜻하는 것은?",
+  );
+  assert.equal(
     fixQuotedParticles("‘RAM’과 ‘ROM’와 비교"),
     "‘RAM’과 ‘ROM’과 비교",
   );

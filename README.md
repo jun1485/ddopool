@@ -107,9 +107,7 @@ npx eas-cli@latest submit --platform android --profile production
 ```sh
 cd db
 npm install
-$env:SUPABASE_URL="https://xxxx.supabase.co"
-$env:SUPABASE_SERVICE_ROLE_KEY="..."
-npm run import-content
+node --env-file=../.env.neon scripts/import-content.mjs
 ```
 
 6. 대시보드에서 본인 계정의 `profiles.role`을 `admin`으로 변경 (요청 상태 변경 RPC 권한)
@@ -124,18 +122,22 @@ npm run import-content
 ```sh
 cd db
 node scripts/verify-content.mjs seed/bundles/computer-2.json     # Claude API 블라인드 풀이 검증 (ANTHROPIC_API_KEY 필요)
-node scripts/import-content.mjs seed/bundles/computer-2.json --dry-run   # 구조·중복 검증만
-node scripts/import-content.mjs seed/bundles/computer-2.json --status needs_review
-node scripts/admin-questions.mjs list --status needs_review
-node scripts/admin-questions.mjs review <questionId> approved
-node scripts/admin-questions.mjs publish --exam <examId>
+node scripts/import-content.mjs seed/bundles/computer-2.json --dry-run   # 구조·파일 내 중복 검증만
 ```
 
-문항을 공개하려면 문항과 `source_type`이 같고 이용 권한 확인(`rights_verified_at`·`rights_evidence`·`license`)을 마친 `content_sources` 행이 `source_id`로 연결돼 있어야 한다. 시험 단위로 출처 1건을 등록한 뒤 업로드할 때 `--source-id <id>`를 주면 번들 전체 문항에 연결된다. 업로드 전에 출처 존재 여부와 유형 일치를 검사한다.
+등록부터 공개까지는 루트의 `.env.neon`(`DATABASE_URL`)으로 운영 DB에 직접 연결한다. 등록·검수·공개 명령은 `--dry-run`을 붙이면 실제로 실행한 뒤 되돌린다.
 
 ```sh
-node scripts/import-content.mjs seed/bundles/aws-cloud-practitioner.json --status needs_review --source-id <content_sources.id>
+node --env-file=../.env.neon scripts/admin-questions.mjs add-source --name "이름" --license "라이선스" --type ai_generated --evidence "이용 권한 근거"
+node --env-file=../.env.neon scripts/import-content.mjs seed/bundles/<examId>.json --source-id <content_sources.id>
+node --env-file=../.env.neon scripts/admin-questions.mjs list --status needs_review --exam <examId>
+node --env-file=../.env.neon scripts/admin-questions.mjs review --exam <examId> approved --note "검수 방법"
+node --env-file=../.env.neon scripts/admin-questions.mjs publish --exam <examId>
 ```
+
+문항을 공개하려면 문항과 `source_type`이 같고 이용 권한 확인(`rights_verified_at`·`rights_evidence`·`license`)을 마친 `content_sources` 행이 `source_id`로 연결돼 있고, 현재 버전에 승인 검수가 있어야 한다. 시험 단위로 출처 1건을 등록한 뒤 `--source-id <id>`를 주면 번들 전체 문항에 연결된다. `publish --exam`은 공개 문항이 50개 이상이면 초안 시험을 활성 상태로 바꿔 앱 시험 목록에 노출한다.
+
+이미 공개된 문항의 문구 수정은 다시 등록하지 않고 번들을 고친 뒤 `fix-particles.mjs --sync-db`로 반영한다. 웹 시험 소개 페이지는 번들로 만들어지므로 새 시험은 운영 DB에 공개한 뒤 번들을 배포한다.
 
 ## 운영 CLI
 
@@ -143,14 +145,14 @@ node scripts/import-content.mjs seed/bundles/aws-cloud-practitioner.json --statu
 | ------------------------- | ------------------------------------------------------------------------------- |
 | `npm run verify-setup`    | 마이그레이션 적용 직후 구조·트리거·RPC·RLS 자동 검증 (테스트 데이터 자가 정리)  |
 | `npm run export-content`  | 앱 번들 데이터 → 시드 JSON 추출                                                 |
-| `npm run import-content`  | 콘텐츠 JSON 검증·업서트 (`--dry-run`, `--status`)                               |
+| `npm run import-content`  | 콘텐츠 JSON 검증·운영 DB 등록 (`--dry-run`, `--source-id`)                      |
 | `npm run check-bundles`   | 시드·번들 전체 교차 검증 (파일 간 id·문항 중복, 시험별 문항 수, 정답 위치 편중) |
 | `npm run balance-answers` | 시험 단위 정답 위치 균등 재배치 (업로드 전에만 실행)                            |
 | `npm run verify-content`  | AI 정답 교차 검증 (통과 실패 시 exit 1)                                         |
 | `npm run admin-requests`  | 시험 요청 목록·상태 변경 (`list`, `set-status`)                                 |
-| `npm run admin-questions` | 문제 검수·공개 (`list`, `show`, `review`, `publish`)                            |
+| `npm run admin-questions` | 출처 등록·문제 검수·공개 (`list`, `show`, `add-source`, `review`, `publish`)    |
 
-전부 service role 키 필요(`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). verify-content만 `ANTHROPIC_API_KEY` 사용.
+`import-content`·`admin-questions`는 `DATABASE_URL`, `verify-content`는 `ANTHROPIC_API_KEY`를 쓴다. `verify-setup`·`admin-requests`는 이전 Supabase 프로젝트의 service role 키(`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) 전용이라 현재 운영 DB에는 쓸 수 없다.
 
 ## 어드민 웹
 

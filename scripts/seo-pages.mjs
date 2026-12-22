@@ -14,14 +14,10 @@ const PLAY_ID = "com.jun213.ddopool";
 const SUBJECT_PAGE_SIZE = 20;
 const PREVIEW_PER_SUBJECT = 2;
 
-// 운영 카탈로그에 공개되지 않은 시험
-const UNPUBLISHED_EXAM_IDS = new Set([
-  "aws-cloud-practitioner",
-  "aws-solutions-architect-associate",
-]);
-
-// 검색에서 흔히 쓰는 시험 줄임말
+// 검색에서 흔히 쓰는 시험 줄임말·한글 이름
 const SEARCH_ALIASES = {
+  "aws-cloud-practitioner": "클라우드 프랙티셔너",
+  "aws-solutions-architect-associate": "솔루션스 아키텍트",
   "info-processing": "정처기",
   "industrial-safety": "산안기",
   "computer-1": "컴활 1급",
@@ -52,7 +48,7 @@ function loadExams() {
       fs.readFileSync(path.join(bundleDir, file), "utf8"),
     );
     for (const exam of bundle.exams) {
-      if (UNPUBLISHED_EXAM_IDS.has(exam.id) || exams.has(exam.id)) continue;
+      if (exams.has(exam.id)) continue;
       exams.set(exam.id, { ...exam, questions: new Map() });
     }
     for (const question of bundle.questions)
@@ -77,12 +73,13 @@ function groupBySubject(exam) {
     .filter((group) => group.questions.length > 0);
 }
 
-// 시험 이름에 검색 줄임말 덧붙이기
+// 시험 이름에 검색용 이름 덧붙이기, 괄호로 끝나는 이름은 띄어 쓰기
 function examLabel(exam) {
   const alias = SEARCH_ALIASES[exam.id];
-  return alias && !exam.title.includes(alias)
-    ? `${exam.title}(${alias})`
-    : exam.title;
+  if (!alias || exam.title.includes(alias)) return exam.title;
+  return exam.title.endsWith(")")
+    ? `${exam.title} ${alias}`
+    : `${exam.title}(${alias})`;
 }
 
 // Play 스토어 설치 링크, 유입 페이지 표시 포함
@@ -220,13 +217,19 @@ function renderSubjectPage(exam, group, groups) {
     )
     .join("");
   const shown = Math.min(SUBJECT_PAGE_SIZE, group.questions.length);
+  const rest = group.questions.length - shown;
+  // 남은 문제 유무에 따른 이어 풀기 안내
+  const followUp =
+    rest > 0
+      ? `나머지 ${rest}문제와 틀린 문제 복습은 또풀에서 이어서 풀 수 있습니다.`
+      : "틀린 문제는 또풀에서 복습 일정에 맞춰 다시 풀 수 있습니다.";
   return renderPage({
     title: `${label} ${group.subject} 문제 ${shown}개·해설 | 또풀`,
     description: `${exam.title} ${group.subject} 과목 연습문제 ${shown}개와 정답·해설. 또풀에서 이 과목 ${group.questions.length}문제를 무료로 풀고 틀린 문제를 복습할 수 있습니다.`,
     canonicalPath: `/exams/${exam.id}/${group.slug}`,
     body: `<nav class="crumbs"><a href="/">또풀</a> › <a href="/exams">시험 목록</a> › <a href="/exams/${exam.id}">${escapeHtml(exam.title)}</a> › ${escapeHtml(group.subject)}</nav>
 <h1>${escapeHtml(label)} ${escapeHtml(group.subject)} 문제</h1>
-<p class="lead">${escapeHtml(group.subject)} 과목 연습문제 ${shown}개입니다. 보기를 고른 뒤 정답과 해설을 펼쳐 확인하세요. 나머지 ${Math.max(group.questions.length - shown, 0)}문제와 틀린 문제 복습은 또풀에서 이어서 풀 수 있습니다.</p>
+<p class="lead">${escapeHtml(group.subject)} 과목 연습문제 ${shown}개입니다. 보기를 고른 뒤 정답과 해설을 펼쳐 확인하세요. ${followUp}</p>
 ${renderCta(exam)}
 ${questions}
 ${renderCta(exam)}

@@ -2,6 +2,13 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 
+import {
+  importContent,
+  publishQuestions,
+  registerSource,
+  reviewQuestions,
+} from "../db/scripts/content-db.mjs";
+
 const db = new PGlite();
 await db.exec(`
   create role anonymous;
@@ -457,6 +464,66 @@ try {
     80,
   );
   console.log("앱 사용 이벤트 익명 기록·직접 조회 차단 검증 통과");
+
+  // 새 시험 출처 등록 → 문항 등록 → 검수 → 공개
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const bundle = JSON.parse(
+    readFileSync("db/seed/bundles/aws-cloud-practitioner.json", "utf8"),
+  );
+  const examId = bundle.exams[0].id;
+  const questionCount = bundle.questions.length;
+  // 비로그인 사용자에게 보이는 활성 시험·문항 수
+  const countVisible = async () => {
+    await db.exec("set role anonymous");
+    const { rows } = await db.query(
+      `select (select count(*)::int from public.exams where id=$1 and status='active') as exams,
+              (select count(*)::int from public.questions where exam_id=$1) as questions`,
+      [examId],
+    );
+    await db.exec("reset role");
+    return rows[0];
+  };
+  await assert.rejects(
+    importContent(db, bundle, { sourceId: 1 }),
+    /출처 유형 불일치/,
+  );
+  const sourceId = await registerSource(db, {
+    name: "검증용 AI 출처",
+    license: "자체 제작",
+    sourceType: "ai_generated",
+    evidence: "검증용 증빙",
+  });
+  assert.deepEqual(await importContent(db, bundle, { sourceId }), {
+    exams: 1,
+    questions: questionCount,
+  });
+  await assert.rejects(
+    publishQuestions(db, { examId }),
+    /승인 문항이 없습니다/,
+  );
+  assert.deepEqual(await countVisible(), { exams: 0, questions: 0 });
+  assert.deepEqual(
+    await reviewQuestions(db, { examId, verdict: "approved", note: "검증" }),
+    { count: questionCount, status: "approved" },
+  );
+  assert.deepEqual(await publishQuestions(db, { examId }), {
+    count: questionCount,
+    examStatus: "active",
+  });
+  assert.deepEqual(await countVisible(), {
+    exams: 1,
+    questions: questionCount,
+  });
+  // 공개 중인 문항 재등록 차단
+  await assert.rejects(
+    importContent(db, bundle, { sourceId }),
+    /공개 중인 문항/,
+  );
+  assert.deepEqual(await countVisible(), {
+    exams: 1,
+    questions: questionCount,
+  });
+  console.log("새 시험 출처 등록·검수·공개와 재등록 차단 검증 통과");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

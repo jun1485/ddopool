@@ -17,6 +17,15 @@ test("영문 약어·숫자 읽기에 맞춰 은·는 선택", () => {
   assert.equal(fixParticles("오류 값 #DIV/0!은(는)"), "오류 값 #DIV/0!은");
 });
 
+test("한글 뒤 괄호 속 영문은 건너뛰고 괄호 앞말 기준으로 선택", () => {
+  assert.equal(
+    fixParticles("탄력성(elasticity)은(는)"),
+    "탄력성(elasticity)은",
+  );
+  assert.equal(fixParticles("정규화(1NF)은(는)"), "정규화(1NF)는");
+  assert.equal(fixParticles("SQL(DML)은(는)"), "SQL(DML)은");
+});
+
 test("단어로 읽는 영문 용어는 읽기 기준으로 선택", () => {
   assert.equal(fixParticles("VLOOKUP은(는)"), "VLOOKUP은");
   assert.equal(fixParticles("UPPER은(는)"), "UPPER는");
