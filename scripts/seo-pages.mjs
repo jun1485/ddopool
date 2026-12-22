@@ -1,7 +1,9 @@
 // 웹 export 결과에 시험별 검색용 정적 페이지·사이트맵 추가
 // 사용법: node scripts/seo-pages.mjs [출력 폴더]
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { RECORD_FILE, compareRecord } from "./indexnow.mjs";
 
 const outputDir = process.argv[2] ?? "dist";
 const bundleDir = "db/seed/bundles";
@@ -291,6 +293,16 @@ function patchAppShells(dir) {
   }
 }
 
+// 빌드마다 바뀌는 산출물 파일명을 뺀 페이지 내용 해시 생성
+function hashPage(url) {
+  const file = url === "/" ? "index.html" : `${url}.html`;
+  const html = fs.readFileSync(path.join(outputDir, file), "utf8");
+  return crypto
+    .createHash("sha256")
+    .update(html.replace(/\/_expo\/static\/[^"]+/g, ""))
+    .digest("hex");
+}
+
 const exams = loadExams();
 const urls = ["/", "/exams"];
 writeFile("exams.html", renderIndexPage(exams));
@@ -308,12 +320,34 @@ for (const exam of exams) {
 }
 patchAppShells(outputDir);
 
-const today = new Date().toISOString().slice(0, 10);
+// 운영 중인 이전 배포 기록, 조회 실패 시 전체를 새 페이지로 처리
+const previous = await fetch(`${siteUrl}/${RECORD_FILE}`, {
+  signal: AbortSignal.timeout(20_000),
+})
+  .then((response) => response.json())
+  .catch(() => ({ pages: {} }));
+const record = compareRecord(
+  Object.fromEntries(urls.map((url) => [`${siteUrl}${url}`, hashPage(url)])),
+  previous.pages,
+  new Date().toISOString().slice(0, 10),
+);
+writeFile(
+  RECORD_FILE,
+  JSON.stringify({ commit: process.env.VERCEL_GIT_COMMIT_SHA, ...record }),
+);
+// 검색엔진의 사이트 소유 확인용 키 파일
+if (process.env.INDEXNOW_KEY)
+  writeFile(`${process.env.INDEXNOW_KEY}.txt`, process.env.INDEXNOW_KEY);
 writeFile(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `<url><loc>${siteUrl}${url}</loc><lastmod>${today}</lastmod></url>`).join("\n")}
+${Object.entries(record.pages)
+  .map(
+    ([url, { date }]) =>
+      `<url><loc>${url}</loc><lastmod>${date}</lastmod></url>`,
+  )
+  .join("\n")}
 </urlset>
 `,
 );
