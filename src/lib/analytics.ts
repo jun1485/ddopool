@@ -38,10 +38,35 @@ function loadInstallId(): Promise<string> {
   return installIdPromise;
 }
 
+// 검색 로봇·자동화 브라우저 방문 판정
+const isAutomatedVisit =
+  Platform.OS === "web" &&
+  typeof navigator !== "undefined" &&
+  (navigator.webdriver ||
+    /bot|crawl|spider|slurp|headless|lighthouse|inspectiontool/i.test(
+      navigator.userAgent,
+    ));
+
+// 웹 첫 진입 경로 구분
+export function webEntrySource(): string | undefined {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  if (document.referrer === "") return "direct";
+  try {
+    const referrer = new URL(document.referrer);
+    if (referrer.host === location.host)
+      return referrer.pathname.startsWith("/exams") ? "exam_page" : "internal";
+    return /google|naver|daum|bing|yahoo/.test(referrer.hostname)
+      ? "search"
+      : "other";
+  } catch {
+    return "other";
+  }
+}
+
 // 앱 사용 이벤트 기록, 실패해도 학습 흐름에 영향 없음
 export function trackEvent(name: AppEventName, props: AppEventProps = {}) {
   const client = supabase;
-  if (client == null || __DEV__) return;
+  if (client == null || __DEV__ || isAutomatedVisit) return;
   loadInstallId()
     .then((installId) =>
       client.rpc(RPC.recordAppEvent, {

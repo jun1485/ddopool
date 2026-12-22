@@ -29,6 +29,10 @@ export default function Root({ children }: PropsWithChildren) {
           name="google-site-verification"
           content="RFv4Yn5FYF9ZYz4ZxIi-GP7VyTFLVak2ehoy6xeN8y0"
         />
+        <meta
+          name="naver-site-verification"
+          content="ee9cb19f16049528066d5e799ddb034dd6a037d5"
+        />
         <meta name="application-name" content={SITE_NAME} />
         <meta name="theme-color" content="#FFFFFF" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

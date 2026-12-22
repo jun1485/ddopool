@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppTextInput } from "@/components/app-text-input";
+import { ExamPageLinks } from "@/components/exam-page-links";
 import { LegalConsentLinks } from "@/components/legal-consent-links";
 import { MotionPressable as Pressable } from "@/components/motion-pressable";
 import { RevealView } from "@/components/motion/reveal-view";
@@ -472,6 +473,8 @@ export default function OnboardingScreen() {
               size={18}
             />
           </Pressable>
+
+          <ExamPageLinks exams={exams} />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

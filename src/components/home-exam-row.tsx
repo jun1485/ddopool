@@ -12,6 +12,7 @@ interface HomeExamRowProps {
   exam: Exam;
   studied: number;
   total: number;
+  isLoading: boolean;
   dueCount: number;
   isRecent: boolean;
   accent: string;
@@ -25,6 +26,7 @@ export function HomeExamRow({
   exam,
   studied,
   total,
+  isLoading,
   dueCount,
   isRecent,
   accent,
@@ -75,7 +77,7 @@ export function HomeExamRow({
             trackColor={softAccent}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            {studied}/{total}문제 학습
+            {isLoading ? "문제 불러오는 중" : `${studied}/${total}문제 학습`}
           </ThemedText>
         </View>
       </Pressable>

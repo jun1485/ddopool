@@ -598,9 +598,6 @@ export default function QuizScreen() {
               {currentQuestion.sourceType === "public_past_exam"
                 ? "공개 이용 조건을 확인한 기출 유형"
                 : "유형별 연습문제 · 실제 기출 원문 아님"}
-              {currentQuestion.version == null
-                ? ""
-                : ` · 버전 ${currentQuestion.version}`}
               {currentQuestion.examId.startsWith("toeic")
                 ? " · 문법·어휘 연습이며 전체 시험 모의평가가 아닙니다"
                 : ""}
