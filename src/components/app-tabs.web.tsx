@@ -24,20 +24,15 @@ export default function AppTabs() {
   const { bookmarkedQuestionIds } = useBookmarks();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const reduceMotion = useReducedMotion();
 
   return (
-    <Tabs>
+    <Tabs style={{ flex: 1, backgroundColor: theme.background }}>
       <Animated.View
         key={pathname}
         entering={reduceMotion ? undefined : FadeIn.duration(220)}
-        style={[
-          styles.tabContent,
-          width < 520
-            ? { paddingBottom: 72 + insets.bottom }
-            : { paddingTop: 64 },
-        ]}
+        style={[styles.tabContent, width >= 520 && { paddingTop: 64 }]}
       >
         <TabSlot style={styles.tabSlot} />
       </Animated.View>
@@ -112,14 +107,17 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View
       {...props}
-      style={[
-        styles.tabListContainer,
-        !showBrand && [styles.mobileBar, { paddingBottom: insets.bottom }],
-      ]}
+      style={[styles.tabListContainer, !showBrand && styles.mobileBar]}
     >
       <ThemedView
         type="backgroundElement"
-        style={[styles.innerContainer, !showBrand && styles.compactContainer]}
+        style={[
+          styles.innerContainer,
+          !showBrand && [
+            styles.compactContainer,
+            { paddingBottom: Spacing.two + insets.bottom },
+          ],
+        ]}
       >
         {showBrand && (
           <View style={styles.brand}>
@@ -153,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     zIndex: 10,
   },
-  mobileBar: { bottom: 0, paddingTop: 0, paddingHorizontal: 0 },
+  mobileBar: { position: "relative", paddingTop: 0, paddingHorizontal: 0 },
   innerContainer: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
@@ -165,6 +163,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
+    borderWidth: 0,
     borderBottomWidth: 1,
     borderColor: Alpha.hairline,
   },

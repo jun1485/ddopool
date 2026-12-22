@@ -69,9 +69,11 @@ test("모바일 웹 탭은 하단에 표시하고 큰 화면에서는 상단으�
   const mobile = await tab.boundingBox();
   expect(mobile!.y).toBeGreaterThan(700);
   expect(mobile!.y + mobile!.height).toBeLessThanOrEqual(800);
+  expect(await edgeColors(page)).toEqual(["rgb(255, 255, 255)"]);
   await capture(page, "tabs-mobile");
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect.poll(async () => (await tab.boundingBox())!.y).toBeLessThan(100);
+  expect(await edgeColors(page)).toEqual(["rgb(255, 255, 255)"]);
   await discoverTab.click();
   await expect(page.getByText("시험 찾기", { exact: true }).first()).toBeVisible();
   await capture(page, "tabs-desktop");
@@ -93,6 +95,20 @@ async function onboard(page: Page): Promise<void> {
         ? "home-desktop"
         : "home-mobile",
   );
+}
+
+// 화면 왼쪽 끝에 보이는 배경색 종류 수집
+async function edgeColors(page: Page): Promise<(string | undefined)[]> {
+  return page.evaluate(() => [
+    ...new Set(
+      Array.from({ length: innerHeight }, (_, y) =>
+        document
+          .elementsFromPoint(0, y)
+          .map((element) => getComputedStyle(element).backgroundColor)
+          .find((color) => color !== "rgba(0, 0, 0, 0)"),
+      ),
+    ),
+  ]);
 }
 
 // 모바일 전체 화면 캡처 저장
