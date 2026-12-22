@@ -2,7 +2,7 @@
   "id": "/",
   "name": "또풀",
   "short_name": "또풀",
-  "description": "매일 한 문제를 풀고 복습 알림을 받는 학습 웹 앱",
+  "description": "산업안전기사·정처기·SQLD 등 자격증 문제를 해설과 함께 풀고 틀린 문제만 다시 복습하는 학습 앱",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

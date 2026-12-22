@@ -80,8 +80,17 @@ export default function HomeScreen() {
   const { todayStat, currentWeekActivity, streak } = useDailyStats();
   const { performance } = useLearningReport();
   const { studiedCounts, dueCounts, recentExamId } = useSrsSummary();
-  const { exams, questions, selectQuestionsByExam } = useExamCatalog();
+  const {
+    exams,
+    questions,
+    selectQuestionsByExam,
+    isLoading: isCatalogLoading,
+  } = useExamCatalog();
   const { examIds } = useExamEnrollment();
+  // 새로 등록한 시험 문제를 아직 받는 중인지
+  const isPreparingQuestions =
+    isCatalogLoading &&
+    examIds.some((examId) => selectQuestionsByExam(examId).length === 0);
   const { settings } = useSettings();
   const {
     session: activeQuizSession,
@@ -178,7 +187,7 @@ export default function HomeScreen() {
                 또풀
               </ThemedText>
               <ThemedText type="smallBold" themeColor="textSecondary">
-                기출, 또 풀자!
+                자격증, 또 풀자!
               </ThemedText>
             </View>
             <View style={styles.headerActions}>
@@ -243,7 +252,7 @@ export default function HomeScreen() {
 
           <DailyStudyPlanCard
             plan={dailyStudyPlan}
-            isLoading={isDailyPlanLoading}
+            isLoading={isDailyPlanLoading || isPreparingQuestions}
             answered={todayStat.answered}
             dailyGoal={settings.dailyGoal}
             streak={streak}
@@ -278,6 +287,7 @@ export default function HomeScreen() {
                       <HomeExamRow
                         exam={exam}
                         total={total}
+                        isLoading={isCatalogLoading && total === 0}
                         studied={Math.min(studiedCounts[exam.id] ?? 0, total)}
                         dueCount={dueCounts[exam.id] ?? 0}
                         isRecent={exam.id === recentExamId}

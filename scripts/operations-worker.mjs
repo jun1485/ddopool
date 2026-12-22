@@ -3,6 +3,26 @@ import pg from "pg";
 import { createPgQueryClient } from "./pg-query-client.mjs";
 import { createPushContent, deliverWebPush } from "./web-push-delivery.mjs";
 
+const MIN_PUBLISHED_QUESTIONS = 50;
+
+// 운영 중인 시험 가운데 공개 문항이 거의 없는 시험 찾기
+export async function findThinExams(client) {
+  const { data: activeExams } = await client
+    .from("exams")
+    .select("id")
+    .eq("status", "active");
+  const { data: publishedRows } = await client
+    .from("questions")
+    .select("exam_id")
+    .eq("status", "published");
+  const counts = new Map();
+  for (const row of publishedRows ?? [])
+    counts.set(row.exam_id, (counts.get(row.exam_id) ?? 0) + 1);
+  return (activeExams ?? [])
+    .map((exam) => ({ id: exam.id, published: counts.get(exam.id) ?? 0 }))
+    .filter((exam) => exam.published < MIN_PUBLISHED_QUESTIONS);
+}
+
 // 독립 운영 작업 실행
 export async function runOperations(client, request = fetch, expoToken) {
   const headers = {
@@ -196,6 +216,14 @@ export async function runOperations(client, request = fetch, expoToken) {
     );
   if (eventCleanupError) {
     console.error("앱 사용 이벤트 정리 실패");
+    process.exitCode = 1;
+  }
+  // 공개 문항이 갑자기 빠진 시험은 실행 실패로 알림
+  const thinExams = await findThinExams(client);
+  if (thinExams.length > 0) {
+    console.error(
+      `공개 문항이 부족한 시험 ${thinExams.map((exam) => `${exam.id} ${exam.published}개`).join(", ")}`,
+    );
     process.exitCode = 1;
   }
   const { error: reminderError } = await client.rpc("queue_study_reminders");

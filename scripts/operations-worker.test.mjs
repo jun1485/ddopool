@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runOperations } from "./operations-worker.mjs";
+import { findThinExams, runOperations } from "./operations-worker.mjs";
+
+test("공개 문항이 50개 미만인 운영 시험을 찾는다", async () => {
+  const tables = {
+    exams: [{ id: "full" }, { id: "empty" }],
+    questions: Array.from({ length: 60 }, () => ({ exam_id: "full" })),
+  };
+  const client = {
+    from(table) {
+      const query = {
+        select: () => query,
+        eq: () => Promise.resolve({ data: tables[table], error: null }),
+      };
+      return query;
+    },
+  };
+  assert.deepEqual(await findThinExams(client), [
+    { id: "empty", published: 0 },
+  ]);
+});
 
 // 운영 저장소 응답과 상태 변경 기록 구성
 function createFixture() {
