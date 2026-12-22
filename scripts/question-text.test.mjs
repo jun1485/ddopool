@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
   fixQuestionText,
   fixQuotedParticles,
   removeAnswerHint,
+  revealsAnswerTerm,
 } from "./question-text.mjs";
 
 test("따옴표 용어 뒤 을·를·이·가 조사를 받침에 맞춤", () => {
@@ -42,6 +44,46 @@ test("연결형 문제의 정답 개념 앞말 제거", () => {
     removeAnswerHint("‘ALU’에 대한 설명으로 가장 적절한 것은?"),
     "‘ALU’에 대한 설명으로 가장 적절한 것은?",
   );
+});
+
+test("지문 따옴표 용어가 정답 보기에만 있으면 정답 노출", () => {
+  assert.equal(
+    revealsAnswerTerm({
+      prompt: "[리눅스 일반] ‘ls’의 올바른 사용 사례는?",
+      choices: ["설정 파일을 백업 이름으로 복사한다.", "ls -l로 권한을 본다."],
+      answerIndex: 1,
+    }),
+    true,
+  );
+  assert.equal(
+    revealsAnswerTerm({
+      prompt: "‘르’ 불규칙 활용의 예로 옳은 것은?",
+      choices: ["따르다 → 따라", "흐르다 → 흘러"],
+      answerIndex: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    revealsAnswerTerm({
+      prompt: "‘다르다’와 ‘틀리다’의 쓰임이 옳은 것은?",
+      choices: ["성격이 서로 다르다", "계산이 다르니 다시 확인해라"],
+      answerIndex: 0,
+    }),
+    false,
+  );
+});
+
+test("시드 번들에 지문 용어로 정답이 드러나는 문항 없음", () => {
+  const bundleDir = new URL("../db/seed/bundles/", import.meta.url);
+  const revealed = readdirSync(bundleDir)
+    .filter((name) => name.endsWith(".json"))
+    .flatMap(
+      (name) =>
+        JSON.parse(readFileSync(new URL(name, bundleDir), "utf8")).questions,
+    )
+    .filter(revealsAnswerTerm)
+    .map((question) => question.id);
+  assert.deepEqual(revealed, []);
 });
 
 test("바뀐 것이 없는 문항은 null", () => {
