@@ -997,7 +997,7 @@
       "id": "tr-101",
       "examId": "toeic-rc",
       "subject": "어휘",
-      "prompt": "We need to ___ the budget before submitting the final proposal.",
+      "prompt": "We need to ___ the budget before submitting the proposal.",
       "choices": [
         "found",
         "finalize",
