@@ -829,7 +829,7 @@
       "id": "aws-clf-055",
       "examId": "aws-cloud-practitioner",
       "subject": "클라우드 기술 및 서비스",
-      "prompt": "AWS 리전을 선택할 때 일반적인 고려 요소가 아닌 것은?",
+      "prompt": "리전을 선택할 때 일반적인 고려 요소가 아닌 것은?",
       "choices": [
         "리전별 서비스 제공 여부와 요금",
         "데이터 주권 등 규정 준수 요구 사항",
@@ -904,7 +904,7 @@
       "id": "aws-clf-060",
       "examId": "aws-cloud-practitioner",
       "subject": "클라우드 기술 및 서비스",
-      "prompt": "트래픽에 따라 EC2 인스턴스 수를 자동으로 늘리고 줄이는 기능은?",
+      "prompt": "트래픽에 따라 서버 인스턴스 수를 자동으로 늘리고 줄이는 기능은?",
       "choices": [
         "AWS Config",
         "Amazon EC2 Auto Scaling",

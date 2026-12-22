@@ -64,11 +64,11 @@
       "id": "aws-saa-004",
       "examId": "aws-solutions-architect-associate",
       "subject": "보안 아키텍처 설계",
-      "prompt": "조직의 어떤 S3 버킷도 실수로 퍼블릭 공개되지 않도록 계정 전체에서 막는 가장 간단한 방법은?",
+      "prompt": "조직의 어떤 S3 버킷도 실수로 외부에 공개되지 않도록 계정 전체에서 막는 가장 간단한 방법은?",
       "choices": [
         "버킷마다 ACL을 주기적으로 확인한다",
         "CloudTrail 데이터 이벤트를 활성화한다",
-        "계정 수준 S3 퍼블릭 액세스 차단을 활성화한다",
+        "계정 수준 퍼블릭 액세스 차단을 활성화한다",
         "모든 버킷에 SSE-KMS 암호화를 적용한다"
       ],
       "answerIndex": 2,
@@ -97,7 +97,7 @@
       "prompt": "프라이빗 서브넷의 EC2 인스턴스가 인터넷이나 NAT 게이트웨이를 거치지 않고 같은 리전의 S3에 접근해야 한다. 가장 비용 효율적인 방법은?",
       "choices": [
         "NAT 게이트웨이를 추가한다",
-        "S3 게이트웨이 VPC 엔드포인트를 만들고 라우팅 테이블에 연결한다",
+        "게이트웨이 VPC 엔드포인트를 만들고 라우팅 테이블에 연결한다",
         "AWS Direct Connect를 구성한다",
         "인터넷 게이트웨이를 연결하고 퍼블릭 IP를 할당한다"
       ],
@@ -216,7 +216,7 @@
       "subject": "보안 아키텍처 설계",
       "prompt": "ALB 뒤의 로그인 페이지에 특정 IP가 5분 동안 수천 건씩 요청을 보낸다. 이를 자동으로 차단하는 방법은?",
       "choices": [
-        "ALB에 AWS WAF를 연결하고 속도 기반 규칙을 추가한다",
+        "AWS WAF를 연결하고 속도 기반 규칙을 추가한다",
         "Auto Scaling 최대 용량을 늘린다",
         "보안 그룹 인바운드를 모두 닫는다",
         "Route 53 가중치 라우팅을 사용한다"
@@ -259,7 +259,7 @@
       "id": "aws-saa-017",
       "examId": "aws-solutions-architect-associate",
       "subject": "보안 아키텍처 설계",
-      "prompt": "모바일 앱 사용자가 회원 가입·로그인한 뒤 자신의 S3 폴더에만 접근하는 임시 AWS 자격 증명을 받아야 한다. 적합한 구성은?",
+      "prompt": "모바일 앱 사용자가 회원 가입·로그인한 뒤 자신의 S3 폴더에만 접근하는, 일정 시간 뒤 만료되는 권한을 받아야 한다. 적합한 구성은?",
       "choices": [
         "앱에 IAM 사용자 액세스 키를 내장한다",
         "IAM Identity Center에 모든 고객을 등록한다",
@@ -319,7 +319,7 @@
       "id": "aws-saa-021",
       "examId": "aws-solutions-architect-associate",
       "subject": "보안 아키텍처 설계",
-      "prompt": "감사팀이 CloudTrail 로그 파일이 전달된 뒤 수정·삭제되지 않았음을 증명할 수 있어야 한다. 적합한 기능은?",
+      "prompt": "감사팀이 계정의 API 호출 기록이 저장된 뒤 수정·삭제되지 않았음을 증명할 수 있어야 한다. 적합한 기능은?",
       "choices": [
         "AWS Config 적합성 팩",
         "CloudWatch Logs 보존 기간 설정",
@@ -337,12 +337,12 @@
       "prompt": "AWS Organizations의 모든 계정에서 발생하는 API 활동을 하나의 중앙 S3 버킷에 기록하려면?",
       "choices": [
         "각 계정에 CloudWatch 대시보드를 만든다",
-        "관리 계정에서 조직 트레일(organization trail)을 생성한다",
+        "관리 계정에서 CloudTrail 조직 트레일을 생성한다",
         "AWS Artifact에서 보고서를 요청한다",
         "각 계정 콘솔에서 이벤트 기록을 매일 내려받는다"
       ],
       "answerIndex": 1,
-      "explanation": "조직 트레일은 조직의 모든 계정 이벤트를 한 번의 설정으로 중앙 버킷에 기록하며 멤버 계정이 끌 수 없다.",
+      "explanation": "조직 트레일(organization trail)은 조직의 모든 계정 이벤트를 한 번의 설정으로 중앙 버킷에 기록하며 멤버 계정이 끌 수 없다.",
       "sourceType": "ai_generated"
     },
     {
@@ -367,7 +367,7 @@
       "prompt": "ALB 뒤의 웹 애플리케이션에 HTTPS를 적용하면서 인증서 갱신 부담을 없애려면?",
       "choices": [
         "인증서 파일을 모든 EC2 인스턴스에 수동 설치한다",
-        "ACM에서 인증서를 발급해 ALB HTTPS 리스너에 연결한다",
+        "ACM에서 인증서를 발급해 리스너에 연결한다",
         "CloudFront 없이 S3에 인증서를 저장한다",
         "KMS 키로 HTTP 트래픽을 암호화한다"
       ],
@@ -381,7 +381,7 @@
       "subject": "보안 아키텍처 설계",
       "prompt": "GuardDuty가 인스턴스 침해 징후를 탐지하면 자동으로 해당 인스턴스를 격리하는 보안 그룹으로 교체하려고 한다. 적합한 구성은?",
       "choices": [
-        "GuardDuty 결과를 EventBridge 규칙으로 받아 Lambda 함수가 보안 그룹을 변경한다",
+        "EventBridge 규칙으로 결과를 받아 Lambda 함수를 실행한다",
         "Trusted Advisor 권장 사항을 적용한다",
         "CloudWatch 대시보드를 매일 확인한다",
         "AWS Artifact 보고서를 다운로드한다"
@@ -409,7 +409,7 @@
       "id": "aws-saa-027",
       "examId": "aws-solutions-architect-associate",
       "subject": "보안 아키텍처 설계",
-      "prompt": "VPC에서 특정 EC2 인스턴스로 향하는 트래픽이 거부되고 있는지 IP 수준에서 확인하려면 무엇을 활성화해야 하는가?",
+      "prompt": "특정 EC2 인스턴스로 향하는 트래픽이 거부되고 있는지 IP 수준에서 확인하려면 무엇을 활성화해야 하는가?",
       "choices": [
         "VPC 흐름 로그",
         "S3 서버 액세스 로그",
@@ -472,7 +472,7 @@
       "prompt": "운영 데이터베이스가 가용 영역 장애 시 수동 개입 없이 자동으로 장애 조치되어야 한다. RDS에서 적합한 구성은?",
       "choices": [
         "같은 가용 영역에 읽기 전용 복제본 생성",
-        "RDS 다중 AZ 배포",
+        "다중 AZ 배포",
         "자동 백업 보존 기간 연장",
         "더 큰 인스턴스 클래스로 변경"
       ],
@@ -833,11 +833,11 @@
       "choices": [
         "S3 버전 관리를 비활성화한다",
         "함수 제한 시간을 1초로 줄인다",
-        "Lambda 비동기 호출의 실패 대상(on-failure destination)을 SQS로 지정한다",
+        "함수의 대상(destination)을 SQS 대기열로 지정한다",
         "예약된 동시성을 0으로 설정한다"
       ],
       "answerIndex": 2,
-      "explanation": "비동기 호출은 재시도 후에도 실패하면 실패 대상이나 DLQ로 이벤트를 보낼 수 있어 나중에 재처리할 수 있다.",
+      "explanation": "비동기 호출은 재시도 후에도 실패하면 실패 시 대상(on-failure destination)이나 DLQ로 이벤트를 보낼 수 있어 나중에 재처리할 수 있다.",
       "sourceType": "ai_generated"
     },
     {
@@ -846,7 +846,7 @@
       "subject": "복원력 있는 아키텍처 설계",
       "prompt": "Aurora 클러스터에서 기본 인스턴스 장애 시 자동 승격될 복제본의 순서를 지정하는 방법은?",
       "choices": [
-        "Aurora 복제본에 장애 조치 우선순위(티어)를 설정한다",
+        "복제본마다 장애 조치 우선순위(티어)를 설정한다",
         "클러스터 엔드포인트를 수동으로 변경한다",
         "자동 백업 보존 기간을 늘린다",
         "읽기 전용 복제본을 다른 리전에만 둔다"
@@ -1014,7 +1014,7 @@
         "클러스터를 다른 리전으로 옮긴다",
         "자동 백업을 끈다",
         "쓰기 인스턴스 크기만 두 배로 늘린다",
-        "Aurora 복제본을 추가하고 분석 쿼리를 리더 엔드포인트로 보낸다"
+        "읽기 전용 복제본을 추가하고 리더 엔드포인트로 쿼리를 보낸다"
       ],
       "answerIndex": 3,
       "explanation": "Aurora 복제본과 리더 엔드포인트를 사용하면 읽기 부하를 쓰기 인스턴스에서 분리할 수 있다.",
@@ -1129,15 +1129,15 @@
       "id": "aws-saa-075",
       "examId": "aws-solutions-architect-associate",
       "subject": "고성능 아키텍처 설계",
-      "prompt": "일별·주별 반복 패턴이 있는 트래픽을 과거 데이터로 예측해 미리 용량을 확보하는 Auto Scaling 기능은?",
+      "prompt": "일별·주별 반복 패턴이 있는 트래픽의 과거 데이터를 분석해 수요가 늘기 전에 용량을 확보하는 Auto Scaling 기능은?",
       "choices": [
         "수명 주기 후크",
         "단계 조정",
         "인스턴스 새로 고침",
-        "예측 조정(Predictive Scaling)"
+        "예측 조정"
       ],
       "answerIndex": 3,
-      "explanation": "예측 조정은 과거 지표를 머신러닝으로 분석해 예상 부하보다 앞서 용량을 늘린다.",
+      "explanation": "예측 조정(Predictive Scaling)은 과거 지표를 머신러닝으로 분석해 예상 부하보다 앞서 용량을 늘린다.",
       "sourceType": "ai_generated"
     },
     {
@@ -1371,7 +1371,7 @@
       "subject": "비용 최적화 아키텍처 설계",
       "prompt": "신규 서비스의 DynamoDB 트래픽을 전혀 예측할 수 없고 급증과 유휴가 반복된다. 용량 계획 없이 비용을 맞추려면?",
       "choices": [
-        "DynamoDB 온디맨드 용량 모드",
+        "온디맨드 용량 모드",
         "프로비저닝 모드를 최대 용량으로 고정",
         "글로벌 테이블 활성화",
         "DAX만 추가"
