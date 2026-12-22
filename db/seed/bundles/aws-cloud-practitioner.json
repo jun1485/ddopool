@@ -109,7 +109,7 @@
       "id": "aws-clf-007",
       "examId": "aws-cloud-practitioner",
       "subject": "클라우드 개념",
-      "prompt": "클라우드에서 '탄력성(elasticity)'이 뜻하는 것은?",
+      "prompt": "클라우드에서 '탄력성(elasticity)'가 뜻하는 것은?",
       "choices": [
         "장애가 나도 데이터가 손실되지 않는 능력",
         "여러 리전에 데이터를 복제하는 능력",

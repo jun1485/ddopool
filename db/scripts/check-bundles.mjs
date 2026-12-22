@@ -63,7 +63,13 @@ for (const file of collectFiles()) {
       questionIds.set(question.id, file);
     }
 
-    const promptKey = `${question.examId}:${normalizeText(question.prompt)}`;
+    // 같은 문제 문장이라도 보기 구성이 다르면 다른 문항
+    const promptKey = `${question.examId}:${normalizeText(question.prompt)}:${[
+      ...(question.choices ?? []),
+    ]
+      .map(normalizeText)
+      .sort()
+      .join("|")}`;
     if (promptKeys.has(promptKey)) {
       errors.push(`문항 중복: ${question.id} ↔ ${promptKeys.get(promptKey)}`);
     } else {
