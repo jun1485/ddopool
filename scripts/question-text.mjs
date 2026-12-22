@@ -39,6 +39,20 @@ export function removeAnswerHint(prompt) {
   );
 }
 
+// 지문 따옴표 용어가 정답 보기에만 들어 있는 문항 판정
+export function revealsAnswerTerm(question) {
+  // 용언 용어는 활용형까지 같은 용어로 판정
+  const terms = [
+    ...question.prompt.matchAll(/[‘“']([^’”'"\n]{1,40})[’”']/g),
+  ].map(([, term]) => term.toLowerCase().replace(/(..)다$/, "$1"));
+  return terms.some(
+    (term) =>
+      question.choices.filter((choice) => choice.toLowerCase().includes(term))
+        .length === 1 &&
+      question.choices[question.answerIndex].toLowerCase().includes(term),
+  );
+}
+
 // 문장 단위 문구 교정
 export function fixText(text) {
   return fixQuotedParticles(fixParticles(text));
