@@ -1,4 +1,4 @@
-// 문항 등록·검수·공개 DB 작업 모음
+// 문항 등록·검수·공개와 시험 요청 처리 DB 작업 모음
 import pg from "pg";
 
 // 시험 공개에 필요한 최소 공개 문항 수
@@ -255,4 +255,35 @@ export async function publishQuestions(client, { id, examId }) {
     [publishedExamId],
   );
   return { count: published.length, examStatus: exams[0].status };
+}
+
+// 시험 요청 상태·메모·연결 시험 변경
+export async function changeRequestStatus(
+  client,
+  { id, status, note = null, examId = null },
+) {
+  const { rows: found } = await client.query(
+    `select r.status, e.status as exam_status
+     from public.exam_requests r
+     left join public.exams e on e.id = coalesce($2::text, r.published_exam_id)
+     where r.id::text = $1`,
+    [id, examId],
+  );
+  if (found.length === 0) throw new Error("존재하지 않는 요청입니다");
+  // 공개 알림을 누른 사용자가 열 수 있는 시험만 연결
+  if (status === "published" && found[0].exam_status !== "active")
+    throw new Error(
+      "published 전환은 --exam-id 로 공개 중인 시험을 연결해야 합니다",
+    );
+
+  const { rows } = await client.query(
+    `update public.exam_requests set
+       status = $2::text::public.exam_request_status,
+       admin_note = coalesce($3::text, admin_note),
+       published_exam_id = coalesce($4::text, published_exam_id)
+     where id::text = $1
+     returning display_name, status, vote_count, published_exam_id`,
+    [id, status, note, examId],
+  );
+  return { ...rows[0], previousStatus: found[0].status };
 }

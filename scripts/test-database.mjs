@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 
 import {
+  changeRequestStatus,
   importContent,
   publishQuestions,
   registerSource,
@@ -524,6 +525,58 @@ try {
     questions: questionCount,
   });
   console.log("새 시험 출처 등록·검수·공개와 재등록 차단 검증 통과");
+
+  // 시험 요청 상태 변경, 공개 중인 시험만 연결하고 투표자에게 알림
+  await assert.rejects(
+    changeRequestStatus(db, { id: "없는-요청", status: "approved" }),
+    /존재하지 않는 요청/,
+  );
+  for (const linkedExamId of [undefined, "test-exam"])
+    await assert.rejects(
+      changeRequestStatus(db, {
+        id: openRequestId,
+        status: "published",
+        examId: linkedExamId,
+      }),
+      /공개 중인 시험/,
+    );
+  assert.deepEqual(
+    await changeRequestStatus(db, {
+      id: openRequestId,
+      status: "published",
+      examId,
+      note: "검증",
+    }),
+    {
+      display_name: "공개요청",
+      status: "published",
+      vote_count: 1,
+      published_exam_id: examId,
+      previousStatus: "approved",
+    },
+  );
+  assert.deepEqual(
+    (
+      await db.query(
+        `select user_id, payload->>'exam_id' as exam_id from public.notifications
+         where type='exam_published' and payload->>'request_id'=$1`,
+        [openRequestId],
+      )
+    ).rows,
+    [{ user_id: userC, exam_id: examId }],
+  );
+  // 메모 없이 상태만 바꿔도 남아 있는 메모와 연결 시험 유지
+  await changeRequestStatus(db, { id: openRequestId, status: "archived" });
+  assert.deepEqual(
+    (
+      await db.query(
+        `select status, admin_note, published_exam_id from public.exam_requests where id=$1`,
+        [openRequestId],
+      )
+    ).rows,
+    [{ status: "archived", admin_note: "검증", published_exam_id: examId }],
+  );
+  console.log("시험 요청 상태 변경·공개 시험 연결·투표자 알림 검증 통과");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

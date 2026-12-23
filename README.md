@@ -152,7 +152,7 @@ node --env-file=../.env.neon scripts/admin-questions.mjs publish --exam <examId>
 | `npm run admin-requests`  | 시험 요청 목록·상태 변경 (`list`, `set-status`)                                 |
 | `npm run admin-questions` | 출처 등록·문제 검수·공개 (`list`, `show`, `add-source`, `review`, `publish`)    |
 
-`import-content`·`admin-questions`는 `DATABASE_URL`, `verify-content`는 `ANTHROPIC_API_KEY`를 쓴다. `verify-setup`·`admin-requests`는 이전 Supabase 프로젝트의 service role 키(`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) 전용이라 현재 운영 DB에는 쓸 수 없다.
+`import-content`·`admin-questions`·`admin-requests`는 `DATABASE_URL`, `verify-content`는 `ANTHROPIC_API_KEY`를 쓴다. `verify-setup`은 이전 Supabase 프로젝트의 service role 키(`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) 전용이라 현재 운영 DB에는 쓸 수 없다.
 
 ## 어드민 웹
 
