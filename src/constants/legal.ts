@@ -11,7 +11,10 @@ export const SUPPORT_EMAIL =
 // 법률 문서 시행일
 export const LEGAL_EFFECTIVE_DATE =
   process.env.EXPO_PUBLIC_LEGAL_EFFECTIVE_DATE?.trim() ?? "";
-export const LEGAL_VERSION = "2026-09-05";
+// 개인정보처리방침 최근 개정 시행일
+export const PRIVACY_EFFECTIVE_DATE = "2026-11-24";
+// 가입 동의에 저장하는 법률 문서 버전
+export const LEGAL_VERSION = PRIVACY_EFFECTIVE_DATE;
 
 // 신고·운영 감사 기록 보존 기간
 export const REPORT_RETENTION_PERIOD = "1년";

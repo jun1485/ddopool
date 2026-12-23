@@ -11,7 +11,7 @@
 - `db/scripts/` — 콘텐츠·운영 CLI (아래 표)
 - `packages/contracts/` — 앱↔DB API 계약 (타입·테이블/RPC 이름·매퍼)
 - `apps/admin/` — 로컬 전용 단일 HTML 어드민 (요청 큐·문제 검수·신고 처리·이용 제한)
-- `src/data/legal-documents.ts` — 개인정보처리방침·이용약관 본문 (앱 `/privacy`·`/terms` 라우트와 웹 정적 페이지의 단일 정본)
+- `src/data/legal-documents.ts` — 개인정보처리방침·이용약관 본문 (앱 `/privacy`·`/terms` 라우트와 웹 정적 페이지의 단일 정본). 방침 본문을 바꾸면 `src/constants/legal.ts`의 `PRIVACY_EFFECTIVE_DATE`와 11조 변경 내용도 함께 수정
 - `services/content-worker/` — AI 문제 생성·분류·검증 워커
 - `public/` — 웹 정적 파일 (`og-image.png`·`robots.txt`, 빌드 시 `dist/` 루트로 복사)
 
