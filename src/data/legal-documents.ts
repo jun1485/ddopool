@@ -2,6 +2,7 @@ import {
   AUDIT_LOG_RETENTION_PERIOD,
   LEGAL_EFFECTIVE_DATE,
   OPERATOR_NAME,
+  PRIVACY_EFFECTIVE_DATE,
   PRIVACY_OFFICER_NAME,
   REPORT_RETENTION_PERIOD,
   SUPPORT_EMAIL,
@@ -46,7 +47,7 @@ export const PRIVACY_POLICY_DOCUMENT: LegalDocument = {
   title: "개인정보처리방침",
   description: "또풀이 수집하는 개인정보 항목과 이용·보관·삭제 기준 안내.",
   writtenAt: "2026-07-25",
-  effectiveDate,
+  effectiveDate: PRIVACY_EFFECTIVE_DATE,
   markdown: `${operator}(이하 "운영자")${pickParticle(operator, "은", "는")} 또풀(이하 "서비스")를 제공하면서 이용자의 개인정보를 중요하게 취급하며, 개인정보 보호법 등 관련 법령을 준수합니다.
 
 ## 1. 수집하는 개인정보 항목과 수집 방법
@@ -148,6 +149,8 @@ ${contactLine}
 ## 11. 방침의 변경
 
 이 방침을 변경하는 경우 시행일 최소 7일 전에 앱 내 공지 또는 이 페이지를 통해 알립니다. 이용자에게 불리한 변경의 경우 30일 전에 알립니다.
+
+- ${PRIVACY_EFFECTIVE_DATE} 변경: Android 앱 광고(Google AdMob), 익명 앱 사용 기록 수집, 데이터 저장 업체 변경(Supabase → Neon) 내용 추가
 `,
 };
 
